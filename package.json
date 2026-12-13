@@ -1,0 +1,29 @@
+{
+  "name": "skillnest-training-catalogue-fs031",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SkillNest - Training & Learning Management Portal (Assessment FS-031)",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "node --experimental-sqlite ./node_modules/next/dist/bin/next dev",
+    "build": "node --experimental-sqlite ./node_modules/next/dist/bin/next build",
+    "start": "node --experimental-sqlite ./node_modules/next/dist/bin/next start",
+    "lint": "node ./node_modules/next/dist/bin/next lint",
+    "db:init": "node --experimental-sqlite scripts/init-db.mjs",
+    "db:seed": "node --experimental-sqlite scripts/seed-db.mjs",
+    "db:setup": "node --experimental-sqlite scripts/init-db.mjs && node --experimental-sqlite scripts/seed-db.mjs",
+    "test": "node --experimental-sqlite --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "next": "^15.3.3",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "eslint": "^9.26.0",
+    "eslint-config-next": "^15.3.3"
+  }
+}
