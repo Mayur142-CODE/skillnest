@@ -1,7 +1,7 @@
 import { closeDb, getDatabasePath, getDb } from '../src/lib/db.js';
 
 const dbPath = getDatabasePath();
-getDb();
+getDb({ skipAutoSeed: true });
 closeDb();
 
-console.log(`[SkillNest] SQLite database initialized at: ${dbPath}`);
+console.log(`[SkillNest] SQLite database schema initialized at: ${dbPath}`);

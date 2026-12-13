@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "node --experimental-sqlite ./node_modules/next/dist/bin/next dev",
     "build": "node --experimental-sqlite ./node_modules/next/dist/bin/next build",
-    "start": "node --experimental-sqlite ./node_modules/next/dist/bin/next start",
+    "start": "node --max-old-space-size=384 --experimental-sqlite scripts/start-server.mjs",
     "lint": "node ./node_modules/next/dist/bin/next lint",
     "db:init": "node --experimental-sqlite scripts/init-db.mjs",
     "db:seed": "node --experimental-sqlite scripts/seed-db.mjs",

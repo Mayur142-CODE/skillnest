@@ -156,7 +156,8 @@ export function deleteSessionByToken(token) {
  * Determines secure cookie flags appropriate for local HTTP vs HTTPS deployment.
  */
 export function getSessionCookieOptions(request, expiresAt) {
-  const forwardedProto = request?.headers?.get('x-forwarded-proto');
+  const rawProto = request?.headers?.get('x-forwarded-proto') || '';
+  const forwardedProto = rawProto.split(',')[0].trim().toLowerCase();
   const appOrigin = process.env.APP_ORIGIN || '';
   const isHttps =
     forwardedProto === 'https' ||

@@ -14,11 +14,13 @@
 
 Command executed: `npm test` (`node --experimental-sqlite --test tests/*.test.mjs`)
 
-- **Total Suites:** 3
-- **Total Tests:** 16
-- **Passed:** 16
+- **Total Suites:** 4
+- **Total Tests:** 17
+- **Passed:** 17
 - **Failed:** 0
 - **Skipped:** 0
+
+Suite 4 additionally verifies Railway production readiness (`scripts/start-server.mjs` binding `0.0.0.0:$PORT`, `/api/health`, automatic schema + seed initialization only when `users` is empty, preservation of custom lessons across server restarts, and `Secure` + `HttpOnly` cookies + CSRF origin checks over `x-forwarded-proto: https` / `x-forwarded-host`).
 
 ---
 

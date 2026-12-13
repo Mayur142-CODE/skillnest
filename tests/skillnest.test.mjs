@@ -521,3 +521,138 @@ describe('Fullstack E2E API & Persistence Verification (T01-T25)', () => {
     assert.deepEqual(dash.json.catalogue, []);
   });
 });
+
+describe('Railway Production Readiness: Runtime Init, Healthcheck & Proxy Auth', () => {
+  const PROD_DB_PATH = path.join(TMP_DIR, `skillnest-railway-${Date.now()}.sqlite`);
+  const PROD_PORT = 3201;
+  const PROD_URL = `http://127.0.0.1:${PROD_PORT}`;
+  let prodServer = null;
+
+  function startProductionLauncher() {
+    return new Promise((resolve, reject) => {
+      const startScript = path.resolve(process.cwd(), 'scripts', 'start-server.mjs');
+      const child = spawn(
+        process.execPath,
+        ['--max-old-space-size=384', '--experimental-sqlite', startScript],
+        {
+          cwd: process.cwd(),
+          env: {
+            ...process.env,
+            DATABASE_PATH: PROD_DB_PATH,
+            PORT: String(PROD_PORT),
+            HOST: '0.0.0.0',
+            NODE_ENV: 'production',
+            APP_ORIGIN: '',
+          },
+          stdio: ['ignore', 'pipe', 'pipe'],
+        }
+      );
+
+      let settled = false;
+      const timeout = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          child.kill();
+          reject(new Error('Timed out waiting for scripts/start-server.mjs'));
+        }
+      }, 25000);
+
+      const poll = async () => {
+        while (!settled) {
+          try {
+            const res = await fetch(`${PROD_URL}/api/health`);
+            if (res.status === 200) {
+              settled = true;
+              clearTimeout(timeout);
+              resolve(child);
+              return;
+            }
+          } catch {
+            // retry
+          }
+          await new Promise((r) => setTimeout(r, 250));
+        }
+      };
+
+      child.on('exit', (code) => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timeout);
+          reject(new Error(`Production launcher exited early with code ${code}`));
+        }
+      });
+
+      poll();
+    });
+  }
+
+  before(async () => {
+    fs.mkdirSync(TMP_DIR, { recursive: true });
+    if (fs.existsSync(PROD_DB_PATH)) fs.unlinkSync(PROD_DB_PATH);
+    prodServer = await startProductionLauncher();
+  });
+
+  after(async () => {
+    await stopServer(prodServer);
+    fs.rmSync(TMP_DIR, { recursive: true, force: true });
+  });
+
+  it('Initializes fresh DB automatically on boot, exposes /api/health, and preserves custom changes on restart', async () => {
+    const healthRes = await fetch(`${PROD_URL}/api/health`);
+    assert.equal(healthRes.status, 200);
+    const healthJson = await healthRes.json();
+    assert.deepEqual(healthJson, { status: 'ok', database: 'ready' });
+
+    // Login over simulated Railway HTTPS reverse proxy headers without hardcoded localhost
+    const loginRes = await fetch(`${PROD_URL}/api/auth/login`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-forwarded-proto': 'https',
+        'x-forwarded-host': 'skillnest-demo.up.railway.app',
+        Origin: 'https://skillnest-demo.up.railway.app',
+      },
+      body: JSON.stringify({
+        email: 'admin@skillnest.example.test',
+        password: 'AdminDemo!2026',
+      }),
+    });
+    assert.equal(loginRes.status, 200);
+    const setCookie = loginRes.headers.get('set-cookie') || '';
+    assert.ok(setCookie.toLowerCase().includes('httponly'));
+    assert.ok(setCookie.toLowerCase().includes('secure'));
+    const adminCookie = extractCookie(loginRes);
+
+    // Create a custom lesson, then restart server to confirm auto-seed does NOT overwrite/reset it
+    const createRes = await fetch(`${PROD_URL}/api/admin/lessons`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: adminCookie,
+        Origin: 'https://skillnest-demo.up.railway.app',
+        'x-forwarded-host': 'skillnest-demo.up.railway.app',
+      },
+      body: JSON.stringify({
+        title: 'Railway Persistence Check Lesson',
+        description: 'Verify existing records survive container restarts without re-seed reset.',
+        content: '## Persistence Check\nRecords created by administrators stay intact across deployments.',
+        category: 'Web Development',
+        difficulty: 'Beginner',
+        duration_minutes: 15,
+        status: 'Published',
+      }),
+    });
+    assert.equal(createRes.status, 201);
+
+    await stopServer(prodServer);
+    prodServer = await startProductionLauncher();
+
+    const dashRes = await fetch(`${PROD_URL}/api/admin/dashboard`, {
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(dashRes.status, 200);
+    const dashJson = await dashRes.json();
+    assert.equal(dashJson.metrics.totalLessons, 13);
+    assert.equal(dashJson.metrics.publishedLessons, 10);
+  });
+});

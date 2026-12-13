@@ -57,12 +57,14 @@ FS031/
 │   ├── ACCEPTANCE_CHECKLIST.md # AC-01 to AC-10 traceability matrix
 │   ├── API_DOCUMENTATION.md    # Endpoint contracts & status codes
 │   ├── IMPLEMENTATION_NOTES.md # Architecture, ER & Mermaid diagrams
+│   ├── RAILWAY_DEPLOYMENT.md   # Free-tier Railway deployment guide
 │   ├── TEST_REPORT.md          # T01-T28 execution results
 │   ├── THREE_DAY_PLAN.md       # Milestone execution log
 │   └── VIVA_PREPARATION.md     # 32 technical Q&As
 ├── scripts/
 │   ├── init-db.mjs             # SQLite schema initialization
-│   └── seed-db.mjs             # Idempotent synthetic data seeding
+│   ├── seed-db.mjs             # Idempotent synthetic data seeding
+│   └── start-server.mjs        # Production launcher (0.0.0.0:$PORT + auto-init)
 ├── src/
 │   ├── app/
 │   │   ├── admin/              # Admin pages & role-protected layout
@@ -93,10 +95,12 @@ FS031/
 │   └── skillnest.test.mjs      # Isolated unit, DB, API & restart test suite
 ├── .env.example
 ├── .gitignore
+├── .node-version
 ├── eslint.config.mjs
 ├── jsconfig.json
 ├── next.config.mjs
-└── package.json
+├── package.json
+└── railway.json
 ```
 
 ---
@@ -143,6 +147,9 @@ npm run lint
 npm test
 ```
 `npm test` uses isolated temporary SQLite databases under `tests/.tmp/` so your demonstration database (`data/skillnest.sqlite`) stays untouched.
+
+### 7. Free Live Deployment on Railway (₹0 Budget)
+SkillNest includes [`railway.json`](railway.json), [`.node-version`](.node-version), [`scripts/start-server.mjs`](scripts/start-server.mjs), and `/api/health` for zero-cost deployment on Railway's Free plan with a persistent `/data` volume (`DATABASE_PATH=/data/skillnest.sqlite`). See [`docs/RAILWAY_DEPLOYMENT.md`](docs/RAILWAY_DEPLOYMENT.md) for exact step-by-step instructions.
 
 ---
 

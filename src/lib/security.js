@@ -82,11 +82,15 @@ export function verifyRequestOrigin(request) {
     return true;
   }
 
-  const host = request.headers.get('x-forwarded-host') || request.headers.get('host');
+  const rawHost = request.headers.get('x-forwarded-host') || request.headers.get('host');
+  const host = rawHost ? rawHost.split(',')[0].trim() : '';
   const allowedOrigins = new Set();
 
   if (process.env.APP_ORIGIN) {
     allowedOrigins.add(process.env.APP_ORIGIN.replace(/\/+$/, ''));
+  }
+  if (process.env.RAILWAY_PUBLIC_DOMAIN) {
+    allowedOrigins.add(`https://${process.env.RAILWAY_PUBLIC_DOMAIN.trim()}`);
   }
   if (host) {
     allowedOrigins.add(`http://${host}`);
